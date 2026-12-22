@@ -1,0 +1,20 @@
+name: "Checks"
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: "${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    uses: Malix-Labs/CIX/.github/workflows/check.yml@v0.1.0
+    secrets: inherit # zizmor: ignore[secrets-inherit]
