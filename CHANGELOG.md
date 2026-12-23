@@ -3,26 +3,31 @@
 ### 🐛 Bug Fixes
 
 - *(ci)* Allow 2-space indent for .tf and exclude generated CHANGELOG.md from rumdl
+
 ## [0.4.0] - 2026-12-23
 
 ### 🚀 Features
 
 - *(tofu)* Add reusable community-publisher module
+
 ## [0.3.2] - 2026-12-23
 
 ### 🐛 Bug Fixes
 
 - *(ci)* Use publication-summary list-publications subcommand
+
 ## [0.3.1] - 2026-12-23
 
 ### 🐛 Bug Fixes
 
 - *(ci)* Poll image import state instead of unsupported --wait-for-state
+
 ## [0.3.0] - 2026-12-23
 
 ### 🚀 Features
 
 - *(ci)* Publish OCI Community Applications on release
+
 ## [0.2.1] - 2026-12-23
 
 ### 🐛 Bug Fixes
@@ -32,6 +37,7 @@
 ### 🚜 Refactor
 
 - *(ci)* Delegate GitHub App release flow back to CIX
+
 ## [0.2.0] - 2026-12-23
 
 ### 🚀 Features
