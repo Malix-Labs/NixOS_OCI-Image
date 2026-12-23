@@ -1,3 +1,8 @@
+## [0.3.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(ci)* Publish OCI Community Applications on release
 ## [0.2.1] - 2026-12-23
 
 ### 🐛 Bug Fixes
