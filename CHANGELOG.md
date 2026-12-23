@@ -1,3 +1,8 @@
+## [0.3.2] - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- *(ci)* Use publication-summary list-publications subcommand
 ## [0.3.1] - 2026-12-23
 
 ### 🐛 Bug Fixes
