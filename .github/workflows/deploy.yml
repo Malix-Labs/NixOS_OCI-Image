@@ -163,7 +163,7 @@ jobs:
             --shape-name "$SHAPE" >/dev/null 2>&1 || true
 
           # 6. Collect previous Community publications for this arch to clean up after publishing.
-          old_pubs="$(oci_cmd marketplace publication list \
+          old_pubs="$(oci_cmd marketplace publication-summary list-publications \
             --compartment-id "$OCI_COMPARTMENT_OCID" \
             --listing-type COMMUNITY \
             --all \
