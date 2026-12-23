@@ -27,8 +27,39 @@
   };
 
   outputs =
-    inputs@{ flake-parts, template-nix, ... }:
+    inputs@{
+      flake-parts,
+      nixpkgs,
+      template-nix,
+      ...
+    }:
+    let
+      mkOciHost =
+        system:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [ ./nix/oci-base.nix ];
+        };
+    in
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [ template-nix.flakeModules.default ];
+
+      flake = {
+        nixosModules.oci-base = ./nix/oci-base.nix;
+
+        nixosConfigurations = {
+          oci-x86_64 = mkOciHost "x86_64-linux";
+          oci-aarch64 = mkOciHost "aarch64-linux";
+        };
+      };
+
+      perSystem =
+        { lib, system, ... }:
+        {
+          packages = lib.optionalAttrs (system == "x86_64-linux" || system == "aarch64-linux") {
+            oci-image =
+              (mkOciHost system).config.system.build.OCIImage;
+          };
+        };
     };
 }
