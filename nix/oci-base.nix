@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   modulesPath,
   pkgs,
@@ -6,11 +7,46 @@
 }:
 let
   isAarch64 = pkgs.stdenv.hostPlatform.isAarch64;
+  inherit (pkgs.stdenv.hostPlatform) efiArch;
 in
 {
   imports = [
-    "${modulesPath}/virtualisation/oci-image.nix"
+    "${modulesPath}/virtualisation/oci-common.nix"
+    "${modulesPath}/image/repart.nix"
   ];
+
+  # Build a reproducible GPT + ESP + ext4 image purely in userspace (no KVM required).
+  image.repart = {
+    enable = true;
+    name = "nixos-oci";
+    partitions = {
+      "10-esp" = {
+        contents = {
+          "/EFI/BOOT/BOOT${lib.toUpper efiArch}.EFI".source =
+            "${pkgs.systemd}/lib/systemd/boot/efi/systemd-boot${efiArch}.EFI";
+          "/EFI/Linux/${config.system.boot.loader.ukiFile}".source =
+            "${config.system.build.uki}/${config.system.boot.loader.ukiFile}";
+        };
+        repartConfig = {
+          Type = "esp";
+          Format = "vfat";
+          Label = "ESP";
+          SizeMinBytes = "200M";
+        };
+      };
+
+      "20-root" = {
+        storePaths = [ config.system.build.toplevel ];
+        repartConfig = {
+          Type = "root";
+          Format = "ext4";
+          Label = "nixos";
+          Minimize = "guess";
+          GrowFileSystem = true;
+        };
+      };
+    };
+  };
 
   # Serial console for OCI Console Connection.
   boot.kernelParams = lib.mkAfter [
@@ -18,6 +54,7 @@ in
   ];
 
   # Expand root partition automatically on first boot to fill the OCI boot volume.
+  boot.growPartition = true;
   fileSystems."/" = {
     device = "/dev/disk/by-label/nixos";
     fsType = "ext4";

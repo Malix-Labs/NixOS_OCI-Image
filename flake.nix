@@ -54,10 +54,28 @@
       };
 
       perSystem =
-        { lib, system, ... }:
         {
+          lib,
+          pkgs,
+          system,
+          ...
+        }:
+        {
+          templateNix.release.enable = true;
+
           packages = lib.optionalAttrs (system == "x86_64-linux" || system == "aarch64-linux") {
-            oci-image = (mkOciHost system).config.system.build.OCIImage;
+            oci-image-raw = (mkOciHost system).config.image.repart.image;
+            oci-image =
+              pkgs.runCommand "nixos-oci-${system}.qcow2"
+                {
+                  nativeBuildInputs = [ pkgs.qemu-utils ];
+                }
+                ''
+                  raw="$(find ${(mkOciHost system).config.image.repart.image} -maxdepth 1 -type f -name '*.raw' | head -n1)"
+                  test -n "$raw"
+                  mkdir -p "$out"
+                  qemu-img convert -c -f raw -O qcow2 "$raw" "$out/nixos-oci.qcow2"
+                '';
           };
         };
     };
