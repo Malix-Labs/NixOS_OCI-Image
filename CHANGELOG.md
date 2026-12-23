@@ -1,3 +1,8 @@
+## [0.3.1] - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- *(ci)* Poll image import state instead of unsupported --wait-for-state
 ## [0.3.0] - 2026-12-23
 
 ### 🚀 Features
