@@ -27,5 +27,6 @@ jobs:
       package: oci-image
       asset-prefix: nixos-oci
       systems: "x86_64-linux,aarch64-linux"
+      enable-userns: true
       tag: ${{ github.event.release.tag_name || inputs.tag }}
     secrets: inherit # zizmor: ignore[secrets-inherit]
