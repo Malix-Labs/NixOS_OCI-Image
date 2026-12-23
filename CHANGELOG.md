@@ -1,3 +1,8 @@
+## [0.4.1] - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- *(ci)* Allow 2-space indent for .tf and exclude generated CHANGELOG.md from rumdl
 ## [0.4.0] - 2026-12-23
 
 ### 🚀 Features
