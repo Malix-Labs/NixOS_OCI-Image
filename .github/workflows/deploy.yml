@@ -30,3 +30,169 @@ jobs:
       enable-userns: true
       tag: ${{ github.event.release.tag_name || inputs.tag }}
     secrets: inherit # zizmor: ignore[secrets-inherit]
+
+  publish-community:
+    name: "Publish OCI Community Image (${{ matrix.system }})"
+    needs: release-assets
+    environment: "Oracle Cloud"
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - system: x86_64-linux
+            shape: VM.Standard.E2.1.Micro
+          - system: aarch64-linux
+            shape: VM.Standard.A1.Flex
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      SYSTEM: ${{ matrix.system }}
+      SHAPE: ${{ matrix.shape }}
+      OCI_TENANCY_OCID: ${{ vars.OCI_TENANCY_OCID }}
+      OCI_USER_OCID: ${{ vars.OCI_USER_OCID }}
+      OCI_FINGERPRINT: ${{ vars.OCI_FINGERPRINT }}
+      OCI_REGION: ${{ vars.OCI_REGION }}
+      OCI_COMPARTMENT_OCID: ${{ vars.OCI_COMPARTMENT_OCID }}
+      OCI_NAMESPACE: ${{ vars.OCI_NAMESPACE }}
+      OCI_BUCKET_NAME: ${{ vars.OCI_BUCKET_NAME }}
+      OCI_CONTACT_NAME: ${{ vars.OCI_CONTACT_NAME }}
+      OCI_CONTACT_EMAIL: ${{ vars.OCI_CONTACT_EMAIL }}
+      OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+    steps:
+      - uses: Malix-Labs/CIX/.github/actions/nix-setup@main
+
+      - name: "Download release asset"
+        run: |
+          gh release download "$RELEASE_TAG" \
+            --repo "${{ github.repository }}" \
+            --pattern "nixos-oracle-cloud-${SYSTEM}.qcow2" \
+            --clobber
+
+      - name: "Import image & publish Community Application"
+        run: |
+          set -euo pipefail
+
+          # Ephemeral OCI config in /dev/shm (cleaned up on exit).
+          workdir="$(mktemp -d /dev/shm/oci-pub.XXXXXX)"
+          trap 'rm -rf "$workdir"' EXIT
+          chmod 700 "$workdir"
+          printf '%s\n' "$OCI_PRIVATE_KEY" > "$workdir/key.pem"
+          chmod 600 "$workdir/key.pem"
+          cat > "$workdir/config" <<EOF
+          [DEFAULT]
+          user=${OCI_USER_OCID}
+          fingerprint=${OCI_FINGERPRINT}
+          tenancy=${OCI_TENANCY_OCID}
+          region=${OCI_REGION}
+          key_file=${workdir}/key.pem
+          EOF
+
+          oci_cmd() {
+            nix shell nixpkgs#oci-cli -c oci --config-file "$workdir/config" "$@"
+          }
+
+          asset="nixos-oracle-cloud-${SYSTEM}.qcow2"
+          object_name="staging/${RELEASE_TAG}/${asset}"
+          prefix="NixOS Oracle Cloud (${SYSTEM})"
+          display_name="${prefix} ${RELEASE_TAG}"
+
+          # 1. Ensure temporary staging bucket exists.
+          if ! oci_cmd os bucket get --namespace-name "$OCI_NAMESPACE" --name "$OCI_BUCKET_NAME" >/dev/null 2>&1; then
+            oci_cmd os bucket create \
+              --namespace-name "$OCI_NAMESPACE" \
+              --compartment-id "$OCI_COMPARTMENT_OCID" \
+              --name "$OCI_BUCKET_NAME"
+          fi
+
+          # 2. Upload QCOW2 to Object Storage (guaranteed delete on exit).
+          cleanup_object() {
+            oci_cmd os object delete --namespace-name "$OCI_NAMESPACE" --bucket-name "$OCI_BUCKET_NAME" --name "$object_name" --force >/dev/null 2>&1 || true
+            rm -rf "$workdir"
+          }
+          trap cleanup_object EXIT
+
+          oci_cmd os object put \
+            --namespace-name "$OCI_NAMESPACE" \
+            --bucket-name "$OCI_BUCKET_NAME" \
+            --name "$object_name" \
+            --file "$asset" \
+            --force
+
+          # 3. Import as Compute Custom Image.
+          image_id="$(oci_cmd compute image import from-object \
+            --compartment-id "$OCI_COMPARTMENT_OCID" \
+            --namespace "$OCI_NAMESPACE" \
+            --bucket-name "$OCI_BUCKET_NAME" \
+            --name "$object_name" \
+            --display-name "$display_name" \
+            --source-image-type QCOW2 \
+            --launch-mode PARAVIRTUALIZED \
+            --operating-system "NixOS" \
+            --operating-system-version "$RELEASE_TAG" \
+            --wait-for-state AVAILABLE \
+            --query 'data.id' \
+            --raw-output)"
+          echo "Imported image: $image_id"
+
+          # 4. Delete staging object immediately so 0 GB remains in Object Storage.
+          oci_cmd os object delete \
+            --namespace-name "$OCI_NAMESPACE" \
+            --bucket-name "$OCI_BUCKET_NAME" \
+            --name "$object_name" \
+            --force
+
+          # 5. Restrict compatible shape for this architecture.
+          oci_cmd compute image-shape-compatibility-entry add \
+            --image-id "$image_id" \
+            --shape-name "$SHAPE" >/dev/null 2>&1 || true
+
+          # 6. Collect previous Community publications for this arch to clean up after publishing.
+          old_pubs="$(oci_cmd marketplace publication list \
+            --compartment-id "$OCI_COMPARTMENT_OCID" \
+            --listing-type COMMUNITY \
+            --all \
+            --query "data[?starts_with(name, '${prefix}')].id" \
+            --output json)"
+
+          # 7. Publish new Community Application.
+          cat > "$workdir/contacts.json" <<EOF
+          [{"email":"${OCI_CONTACT_EMAIL}","name":"${OCI_CONTACT_NAME}","subject":"NixOS Oracle Cloud Image"}]
+          EOF
+          cat > "$workdir/package.json" <<EOF
+          {
+            "eula": [{"eulaType":"TEXT","licenseText":"Licensed under the repository license at https://github.com/${{ github.repository }}"}],
+            "imageId": "${image_id}",
+            "operatingSystem": {"name":"NixOS"},
+            "packageType": "IMAGE",
+            "packageVersion": "${RELEASE_TAG}"
+          }
+          EOF
+
+          pub_id="$(oci_cmd marketplace publication create \
+            --compartment-id "$OCI_COMPARTMENT_OCID" \
+            --listing-type COMMUNITY \
+            --name "$display_name" \
+            --short-description "Reproducible minimal NixOS image for Oracle Cloud (${SYSTEM})." \
+            --long-description "Built purely with Nix (systemd-repart) from https://github.com/${{ github.repository }} release ${RELEASE_TAG}. Includes cloud-init (Oracle datasource), UEFI boot, serial console, auto-resizing root, and key-only SSH." \
+            --support-contacts "file://${workdir}/contacts.json" \
+            --package-details "file://${workdir}/package.json" \
+            --is-agreement-acknowledged true \
+            --query 'data.id' \
+            --raw-output)"
+          echo "Published Community Application: $pub_id"
+
+          # 8. Keep only the latest version: remove previous publications & their custom images.
+          echo "$old_pubs" | jq -r '.[]' | while IFS= read -r old_pub_id; do
+            [ -n "$old_pub_id" ] || continue
+            [ "$old_pub_id" = "$pub_id" ] && continue
+            old_img_id="$(oci_cmd marketplace publication get --publication-id "$old_pub_id" --query 'data."package-details"."image-id"' --raw-output 2>/dev/null || true)"
+            oci_cmd marketplace publication delete --publication-id "$old_pub_id" --force || true
+            if [ -n "$old_img_id" ] && [ "$old_img_id" != "null" ] && [ "$old_img_id" != "$image_id" ]; then
+              oci_cmd compute image delete --image-id "$old_img_id" --force || true
+            fi
+          done
