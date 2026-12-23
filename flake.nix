@@ -57,8 +57,7 @@
         { lib, system, ... }:
         {
           packages = lib.optionalAttrs (system == "x86_64-linux" || system == "aarch64-linux") {
-            oci-image =
-              (mkOciHost system).config.system.build.OCIImage;
+            oci-image = (mkOciHost system).config.system.build.OCIImage;
           };
         };
     };
