@@ -1,3 +1,12 @@
+## [0.2.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(ci)* Mint GitHub App token in release job to trigger deploy
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Rename release asset prefix to nixos-oracle-cloud
 ## [0.1.0] - 2026-12-23
 
 ### 🚀 Features
