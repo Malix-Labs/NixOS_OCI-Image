@@ -19,3 +19,4 @@ jobs:
     uses: Malix-Labs/CIX/.github/workflows/release.yml@main
     with:
       environment: "Malix - GitHub App"
+    secrets: inherit # zizmor: ignore[secrets-inherit]
