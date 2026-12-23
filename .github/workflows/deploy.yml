@@ -25,7 +25,7 @@ jobs:
     uses: Malix-Labs/CIX/.github/workflows/release-assets.yml@main
     with:
       package: oci-image
-      asset-prefix: nixos-oci
+      asset-prefix: nixos-oracle-cloud
       systems: "x86_64-linux,aarch64-linux"
       enable-userns: true
       tag: ${{ github.event.release.tag_name || inputs.tag }}
