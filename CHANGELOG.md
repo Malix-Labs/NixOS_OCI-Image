@@ -1,3 +1,12 @@
+## [0.2.1] - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- *(ci)* Pass secrets: inherit to release workflow and fix changelog spacing
+
+### 🚜 Refactor
+
+- *(ci)* Delegate GitHub App release flow back to CIX
 ## [0.2.0] - 2026-12-23
 
 ### 🚀 Features
