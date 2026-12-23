@@ -63,6 +63,9 @@
         {
           templateNix.release.enable = true;
 
+          # git-cliff generates CHANGELOG.md without blank lines before headings.
+          pre-commit.settings.hooks.rumdl.excludes = [ "^CHANGELOG\\.md$" ];
+
           packages = lib.optionalAttrs (system == "x86_64-linux" || system == "aarch64-linux") {
             oci-image-raw = (mkOciHost system).config.image.repart.image;
             oci-image =
