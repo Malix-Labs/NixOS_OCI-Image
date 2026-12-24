@@ -1,3 +1,9 @@
+## [0.4.4] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(oci)* Use lowercase systemd-boot*.efi source path so BOOT*.EFI is copied into ESP
+
 ## [0.4.3] - 2026-12-24
 
 ### 🐛 Bug Fixes
