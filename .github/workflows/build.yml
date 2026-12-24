@@ -16,5 +16,7 @@ permissions:
 
 jobs:
   build:
-    uses: Malix-Labs/CIX/.github/workflows/build.yml@v0.1.0
+    uses: Malix-Labs/CIX/.github/workflows/build.yml@main
+    with:
+      enable-userns: true
     secrets: inherit # zizmor: ignore[secrets-inherit]
