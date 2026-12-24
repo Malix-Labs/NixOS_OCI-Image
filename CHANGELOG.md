@@ -1,3 +1,13 @@
+## [0.4.3] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(oci)* Bump ESP SizeMinBytes to 512M for FAT32 UEFI compatibility
+
+### ⚙️ Miscellaneous Tasks
+
+- *(template)* Sync <https://github.com/Malix-Labs/Template.git@release/malix> (b521bf2)
+
 ## [0.4.2] - 2026-12-24
 
 ### 🐛 Bug Fixes
