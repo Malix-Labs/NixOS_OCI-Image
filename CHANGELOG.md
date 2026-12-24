@@ -1,3 +1,13 @@
+## [0.4.2] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(ci)* Attach UEFI_64 capability schema after OCI image import
+
+### ⚙️ Miscellaneous Tasks
+
+- *(ci)* Drop rumdl CHANGELOG.md exclude and format with upstream Template-Nix
+
 ## [0.4.1] - 2026-12-23
 
 ### 🐛 Bug Fixes
