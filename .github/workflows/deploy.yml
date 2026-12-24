@@ -157,7 +157,32 @@ jobs:
             --name "$object_name" \
             --force
 
-          # 5. Restrict compatible shape for this architecture.
+          # 5. Attach UEFI_64 + PARAVIRTUALIZED image capability schema (required for systemd-repart / systemd-boot).
+          global_schema_id="$(oci_cmd compute global-image-capability-schema list --all --query 'data[0].id' --raw-output)"
+          schema_version="$(oci_cmd compute global-image-capability-schema-version list --all --global-image-capability-schema-id "$global_schema_id" --query 'data[0].name' --raw-output)"
+          cat > "$workdir/schema.json" <<'SCHEMA'
+          {
+            "Compute.Firmware": {
+              "descriptorType": "enumstring",
+              "source": "IMAGE",
+              "values": ["UEFI_64"],
+              "defaultValue": "UEFI_64"
+            },
+            "Compute.LaunchMode": {
+              "descriptorType": "enumstring",
+              "source": "IMAGE",
+              "values": ["PARAVIRTUALIZED"],
+              "defaultValue": "PARAVIRTUALIZED"
+            }
+          }
+          SCHEMA
+          oci_cmd compute image-capability-schema create \
+            --compartment-id "$OCI_COMPARTMENT_OCID" \
+            --image-id "$image_id" \
+            --global-image-capability-schema-version-name "$schema_version" \
+            --schema-data "file://${workdir}/schema.json" >/dev/null
+
+          # 6. Restrict compatible shape for this architecture.
           oci_cmd compute image-shape-compatibility-entry add \
             --image-id "$image_id" \
             --shape-name "$SHAPE" >/dev/null 2>&1 || true
