@@ -31,7 +31,8 @@ in
           Type = "esp";
           Format = "vfat";
           Label = "ESP";
-          SizeMinBytes = "200M";
+          # At least 512M ensures a spec-compliant FAT32 ESP for strict UEFI firmware (e.g. OCI Ampere A1 EDK2).
+          SizeMinBytes = "512M";
         };
       };
 
